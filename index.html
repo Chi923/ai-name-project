@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AI 起名 · 豆包 Seed</title>
+<meta name="description" content="输入姓氏与需求，AI 流式生成 3 组名字与寓意解释" />
+<style>
+  :root{
+    --bg:#0b0f17;
+    --panel:rgba(20,26,38,.72);
+    --panel-solid:#131a26;
+    --line:rgba(255,255,255,.09);
+    --text:#e8edf7;
+    --muted:#8d9ab3;
+    --brand:#6c8cff;
+    --brand-2:#9d6bff;
+    --ok:#34d399;
+    --err:#ff6b81;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1100px 600px at 12% -10%, rgba(108,140,255,.28), transparent 60%),
+      radial-gradient(900px 520px at 92% 0%, rgba(157,107,255,.24), transparent 62%),
+      radial-gradient(700px 420px at 50% 110%, rgba(52,211,153,.12), transparent 60%),
+      var(--bg);
+    min-height:100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:44px 22px 72px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--brand),var(--brand-2));
+    box-shadow:0 10px 30px rgba(108,140,255,.35);font-weight:800;font-size:18px;
+  }
+  h1{font-size:20px;margin:0;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .badge{
+    font-size:12px;color:var(--muted);border:1px solid var(--line);
+    padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.03)
+  }
+  .layout{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:18px 20px;border-bottom:1px solid var(--line);
+  }
+  .card-head h2{font-size:14px;margin:0;font-weight:600;letter-spacing:.4px}
+  .card-body{padding:20px}
+
+  label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 7px}
+  .field{margin-bottom:16px}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  input,select,textarea{
+    width:100%;min-width:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--text);font-size:14px;font-family:inherit;
+    outline:none;transition:border-color .18s,background .18s;
+  }
+  select{text-overflow:ellipsis}
+  input::placeholder,textarea::placeholder{color:#5f6c85}
+  input:focus,select:focus,textarea:focus{border-color:rgba(108,140,255,.7);background:rgba(108,140,255,.08)}
+  textarea{resize:vertical;min-height:104px;line-height:1.65}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8d9ab3 50%),linear-gradient(135deg,#8d9ab3 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .counter{font-size:11.5px;color:#5f6c85;text-align:right;margin-top:5px}
+
+  .btns{display:flex;gap:10px;margin-top:6px}
+  button{
+    font-family:inherit;font-size:14px;font-weight:600;border-radius:12px;border:1px solid transparent;
+    padding:12px 18px;cursor:pointer;transition:transform .12s,opacity .18s,background .18s;
+  }
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .primary{
+    flex:1;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));
+    box-shadow:0 12px 28px rgba(108,140,255,.3);
+  }
+  .ghost{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--text)}
+  .ghost:hover{background:rgba(255,255,255,.09)}
+
+  .tips{margin:18px 0 0;padding:14px 15px;border-radius:12px;background:rgba(108,140,255,.08);border:1px solid rgba(108,140,255,.18)}
+  .tips p{margin:0;font-size:12.5px;color:#a9b6d0;line-height:1.75}
+
+  /* 结果区 */
+  .result-shell{min-height:520px;display:flex;flex-direction:column}
+  .status{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);min-width:0;max-width:100%}
+  .status span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5f6c85;flex:none}
+  .dot.live{background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:pulse 1.6s infinite}
+  .dot.err{background:var(--err)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+  .output{padding:6px 22px 26px;flex:1;overflow:auto;line-height:1.85;font-size:14.5px}
+  .placeholder{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    height:100%;min-height:420px;color:#5f6c85;text-align:center;padding:0 30px;
+  }
+  .placeholder .ring{
+    width:64px;height:64px;border-radius:50%;border:1px dashed rgba(108,140,255,.45);
+    display:grid;place-items:center;font-size:26px;color:#7f8db0
+  }
+  .placeholder p{margin:0;font-size:13px;line-height:1.8}
+
+  .md h3{
+    font-size:16px;margin:26px 0 10px;padding-left:12px;position:relative;color:#fff;letter-spacing:.5px;
+    overflow-wrap:anywhere;
+  }
+  .md h3::before{
+    content:"";position:absolute;left:0;top:5px;bottom:5px;width:3px;border-radius:2px;
+    background:linear-gradient(180deg,var(--brand),var(--brand-2));
+  }
+  .md h3:first-child{margin-top:8px}
+  .md p{margin:8px 0;color:#c9d3e6}
+  .md ul{margin:6px 0;padding-left:18px}
+  .md li{margin:7px 0;color:#c9d3e6;list-style:none;position:relative}
+  .md li::before{content:"";position:absolute;left:-14px;top:.72em;width:5px;height:5px;border-radius:50%;background:rgba(108,140,255,.75)}
+  .md strong{color:#fff;font-weight:600}
+  .md .cursor{
+    display:inline-block;width:8px;height:16px;margin-left:2px;vertical-align:-2px;
+    background:linear-gradient(180deg,var(--brand),var(--brand-2));border-radius:2px;
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .foot .meta{display:flex;gap:14px;flex-wrap:wrap}
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
+    background:#1b2434;border:1px solid var(--line);color:var(--text);
+    padding:11px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;
+    transition:opacity .22s,transform .22s;box-shadow:0 18px 40px rgba(0,0,0,.45);z-index:9;max-width:86vw
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">名</div>
+      <div>
+        <h1>AI 起名工作室</h1>
+        <div class="sub">豆包 Seed 大模型 · 流式生成 · 结果自动入库</div>
+      </div>
+    </div>
+    <div class="badge" id="modelBadge">doubao-seed-2-1-lite-260915</div>
+  </header>
+
+  <div class="layout">
+    <!-- 左：需求表单 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>起名需求</h2>
+        <span class="status"><i class="dot"></i>填写后生成</span>
+      </div>
+      <form class="card-body" id="form" autocomplete="off">
+        <div class="field">
+          <label for="surname">姓氏</label>
+          <input id="surname" name="surname" maxlength="4" placeholder="如：张、欧阳（可留空）" />
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="gender">性别倾向</label>
+            <select id="gender" name="gender">
+              <option value="">不限定</option>
+              <option value="男孩">男孩</option>
+              <option value="女孩">女孩</option>
+              <option value="中性">中性</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="style">风格偏好</label>
+            <select id="style" name="style">
+              <option value="温润书卷气">温润书卷气</option>
+              <option value="大气开阔">大气开阔</option>
+              <option value="清雅古典（诗经楚辞）">清雅古典</option>
+              <option value="现代简约好听">现代简约</option>
+              <option value="科技感与未来感">科技未来感</option>
+              <option value="品牌/店铺名">品牌 / 店铺名</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="requirement">补充需求</label>
+          <textarea id="requirement" name="requirement" maxlength="600"
+            placeholder="例如：男宝，属龙，希望名字里有山水的意象，避开「梓、轩、涵」等高频字；或：奶茶店名，主打东方美学。"></textarea>
+          <div class="counter"><span id="count">0</span> / 600</div>
+        </div>
+
+        <div class="btns">
+          <button type="submit" class="primary" id="submitBtn">开始生成</button>
+          <button type="button" class="ghost" id="stopBtn" disabled>停止</button>
+        </div>
+
+        <div class="tips">
+          <p>一次生成 3 组姓名方案，包含拼音、用字解析、寓意与音律提示。结果以 SSE 逐字返回，生成完成后自动写入 Supabase。</p>
+        </div>
+      </form>
+    </section>
+
+    <!-- 右：流式结果 -->
+    <section class="card result-shell">
+      <div class="card-head">
+        <h2>起名方案</h2>
+        <span class="status"><i class="dot" id="dot"></i><span id="statusText">等待输入</span></span>
+      </div>
+
+      <div class="output" id="output">
+        <div class="placeholder" id="placeholder">
+          <div class="ring">✦</div>
+          <p>填写左侧需求，点击「开始生成」<br/>AI 会在这里逐字写出 3 组名字与寓意</p>
+        </div>
+        <div class="md" id="md" hidden></div>
+      </div>
+
+      <div class="foot">
+        <div class="meta">
+          <span id="metaModel">模型：—</span>
+          <span id="metaChars">字数：0</span>
+          <span id="metaTime">耗时：—</span>
+          <span id="metaDb">存储：—</span>
+        </div>
+        <button type="button" class="ghost" id="copyBtn" disabled>复制结果</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const form = $('form');
+  const submitBtn = $('submitBtn');
+  const stopBtn = $('stopBtn');
+  const copyBtn = $('copyBtn');
+  const output = $('output');
+  const md = $('md');
+  const placeholder = $('placeholder');
+  const dot = $('dot');
+  const statusText = $('statusText');
+  const requirement = $('requirement');
+  const count = $('count');
+
+  let controller = null;
+  let plainText = '';
+  let startedAt = 0;
+  let timer = null;
+
+  requirement.addEventListener('input', () => {
+    count.textContent = String(requirement.value.length);
+  });
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function setStatus(text, kind) {
+    statusText.textContent = text;
+    dot.className = 'dot' + (kind ? ' ' + kind : '');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // 极简 Markdown 渲染（先转义再加标签，避免 XSS）
+  function render(text, streaming) {
+    const lines = escapeHtml(text).split('\n');
+    const html = [];
+    let inList = false;
+    const inline = (s) => s
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<strong>$1</strong>');
+
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        continue;
+      }
+      if (/^#{1,6}\s+/.test(line)) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push('<h3>' + inline(line.replace(/^#{1,6}\s+/, '')) + '</h3>');
+      } else if (/^[-*•]\s+/.test(line) || /^\d+[.、)]\s+/.test(line)) {
+        if (!inList) { html.push('<ul>'); inList = true; }
+        html.push('<li>' + inline(line.replace(/^([-*•]|\d+[.、)])\s+/, '')) + '</li>');
+      } else {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push('<p>' + inline(line) + '</p>');
+      }
+    }
+    if (inList) html.push('</ul>');
+    md.innerHTML = html.join('') + (streaming ? '<span class="cursor"></span>' : '');
+    output.scrollTop = output.scrollHeight;
+  }
+
+  function tickTimer() {
+    const sec = ((performance.now() - startedAt) / 1000).toFixed(1);
+    $('metaTime').textContent = '耗时：' + sec + 's';
+  }
+
+  function resetView() {
+    plainText = '';
+    md.innerHTML = '';
+    md.hidden = true;
+    placeholder.hidden = false;
+    $('metaChars').textContent = '字数：0';
+    $('metaTime').textContent = '耗时：—';
+    $('metaDb').textContent = '存储：—';
+    copyBtn.disabled = true;
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (controller) return;
+
+    const payload = {
+      surname: $('surname').value.trim(),
+      gender: $('gender').value,
+      style: $('style').value,
+      requirement: requirement.value.trim(),
+    };
+
+    if (!payload.surname && !payload.requirement) {
+      toast('请至少填写姓氏或补充需求');
+      $('surname').focus();
+      return;
+    }
+
+    resetView();
+    placeholder.hidden = true;
+    md.hidden = false;
+    setStatus('正在连接模型…', 'live');
+    submitBtn.disabled = true;
+    stopBtn.disabled = false;
+    copyBtn.disabled = true;
+    startedAt = performance.now();
+    timer = setInterval(tickTimer, 100);
+    controller = new AbortController();
+
+    try {
+      const resp = await fetch('/api/name', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok) {
+        let msg = '请求失败（' + resp.status + '）';
+        try {
+          const j = await resp.json();
+          if (j && j.error) msg = j.error;
+        } catch (_) {}
+        throw new Error(msg);
+      }
+      if (!resp.body) throw new Error('当前浏览器不支持流式响应');
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+
+        let idx;
+        while ((idx = buffer.indexOf('\n\n')) !== -1) {
+          const block = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          handleBlock(block);
+        }
+      }
+      if (buffer.trim()) handleBlock(buffer);
+      setStatus('完成', '');
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        setStatus('已停止（内容可能不完整）', '');
+      } else {
+        setStatus('生成失败', 'err');
+        toast(err && err.message ? err.message : '生成失败，请稍后重试');
+      }
+    } finally {
+      if (timer) clearInterval(timer);
+      timer = null;
+      submitBtn.disabled = false;
+      stopBtn.disabled = true;
+      controller = null;
+      copyBtn.disabled = !plainText;
+      render(plainText, false);
+    }
+  });
+
+  function handleBlock(block) {
+    let event = 'message';
+    const dataLines = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+    }
+    if (!dataLines.length) return;
+
+    let data;
+    try {
+      data = JSON.parse(dataLines.join('\n'));
+    } catch (_) {
+      return;
+    }
+
+    if (event === 'start') {
+      if (data.model) $('metaModel').textContent = '模型：' + data.model;
+      setStatus(data.webSearch ? '生成中 · 已联网检索' : '模型生成中…', 'live');
+    } else if (event === 'delta') {
+      if (data.text) {
+        plainText += data.text;
+        $('metaChars').textContent = '字数：' + plainText.length;
+        render(plainText, true);
+      }
+    } else if (event === 'status') {
+      setStatus(data.message || '处理中…', 'live');
+    } else if (event === 'done') {
+      if (data.model) $('metaModel').textContent = '模型：' + data.model;
+      if (typeof data.durationMs === 'number') {
+        $('metaTime').textContent = '耗时：' + (data.durationMs / 1000).toFixed(1) + 's';
+      }
+      if (data.saved) {
+        $('metaDb').textContent =
+          '存储：已入库 #' + String(data.recordId || '').slice(0, 8);
+        setStatus('完成 · 已保存到数据库', '');
+      } else {
+        $('metaDb').textContent = '存储：未入库';
+        setStatus('完成 · 未入库', '');
+        if (data.warning) toast(data.warning);
+      }
+    } else if (event === 'error') {
+      setStatus('生成失败', 'err');
+      toast(data.message || '生成失败');
+    }
+  }
+
+  stopBtn.addEventListener('click', () => {
+    if (controller) {
+      controller.abort();
+      controller = null;
+      stopBtn.disabled = true;
+    }
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    if (!plainText) return;
+    try {
+      await navigator.clipboard.writeText(plainText);
+      toast('已复制到剪贴板');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = plainText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('已复制到剪贴板');
+    }
+  });
+
+  // 展示当前部署实际使用的模型（从前端静态无法读取 env，用轻量 GET 探测）
+  fetch('/api/name')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (j && j.model) $('modelBadge').textContent = j.model;
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>

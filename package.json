@@ -1,0 +1,19 @@
+{
+  "name": "ai-naming-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI 起名应用：豆包 Seed 大模型 SSE 流式生成 3 组名字与寓意，结果写入 Supabase，部署于 Vercel",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "dev:vercel": "vercel dev --local -y",
+    "start": "node server.js",
+    "deploy": "vercel --prod"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4"
+  }
+}

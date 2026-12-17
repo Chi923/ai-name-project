@@ -1,0 +1,30 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# Vercel
+.vercel/
+
+# 环境变量（密钥只放本地或平台面板，绝不提交）
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# 日志与运行时产物
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+*.pid
+*.tsbuildinfo
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
