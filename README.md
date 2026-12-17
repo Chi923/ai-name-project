@@ -83,6 +83,23 @@ npx vercel --prod
 
 改完变量必须 **Redeploy** 才生效。
 
+
+### 部署后根路径 404 怎么排查
+
+Vercel 把项目识别成 **Node.js** 框架（`framework: node`）时，会去找 Node 服务入口，而不是把根目录当静态站点输出，于是 `index.html` 不生效、首页返回 `Not Found`。
+
+正确配置（Project → Settings → Build and Deployment）：
+
+| 项 | 值 |
+| --- | --- |
+| Framework Preset | **Other** |
+| Root Directory | 留空 |
+| Build Command | 留空（覆盖开关要关掉） |
+| Output Directory | 留空 |
+| Install Command | 默认 `npm install` |
+
+改完必须 **Redeploy**（改配置不会自动应用到已有部署）。判断依据：`vercel project inspect` 或 API 里 `framework` 字段应为 `null`。
+
 ## 四、接口说明
 
 `POST /api/name`
